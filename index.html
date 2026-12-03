@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Matriciamento ACS e ACV — Atas e Pendências</title>
+<title>Elo – Sistema de Matriciamento</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2e2b">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Matriciamento">
+<meta name="apple-mobile-web-app-title" content="Elo">
 <style>
 :root{
   --bg:#f1f5f4; --sup:#ffffff; --tinta:#13201e; --mudo:#5b6b67; --linha:#dbe4e1; --linha2:#e9efed;
@@ -41,6 +41,8 @@ aside.lateral{position:sticky;top:0;height:100vh;background:var(--mata) url("dat
 .lateral .marca{padding:4px 10px 0}
 .lateral .marca b{display:block;font-family:var(--display);font-size:17px;font-weight:650;letter-spacing:-.01em;color:#fff;line-height:1.15}
 .lateral .marca span{display:block;font-size:11.5px;color:#9fc2b9;margin-top:4px}
+.lateral .marca b.elo{font-size:34px;letter-spacing:-.03em;line-height:1}
+.elo-login{font-size:40px!important;letter-spacing:-.03em;margin:0!important}
 .lateral nav{display:flex;flex-direction:column;gap:2px;flex:1}
 .lateral nav a{display:flex;align-items:center;gap:11px;text-decoration:none;padding:9px 10px;border-radius:9px;font-size:13.5px;color:#c9ddd8;transition:background .15s,color .15s}
 .lateral nav a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
@@ -148,6 +150,19 @@ textarea{resize:vertical;min-height:64px}
 .ident div b{font-weight:500}
 .pend-aviso{font-size:12px;color:var(--aberto);font-weight:600}
 .assin{display:none}
+.assinaturas{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.assinatura{border:1px solid var(--linha);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:#fff}
+.assinatura .tr{height:70px;border-bottom:1.5px solid #9aa7a3;display:flex;align-items:flex-end;justify-content:center}
+.assinatura .tr svg{width:100%;height:100%}
+.assinatura .tr svg path{fill:none;stroke:#13201e;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.assinatura .nm{font-size:13px;font-weight:600;line-height:1.2}
+.assinatura .fn{font-size:11.5px;color:var(--mudo)}
+.assinatura .rodape{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--mudo)}
+.assinatura.falta .tr{border-bottom-style:dashed}
+.pad-assin{position:relative;border:1.5px dashed #9aa7a3;border-radius:14px;background:#fbfcfc;touch-action:none}
+.pad-assin canvas{display:block;width:100%;height:240px;cursor:crosshair;touch-action:none}
+.pad-assin .linha{position:absolute;left:24px;right:24px;bottom:56px;border-bottom:1.5px solid #c4ceca;pointer-events:none}
+.pad-assin .dica{position:absolute;left:24px;bottom:30px;font-size:12px;color:var(--mudo);pointer-events:none}
 
 /* ponto */
 .linha-tempo{list-style:none;margin:0;padding:0}
@@ -302,17 +317,21 @@ main > *{animation:entrar .22s ease-out both}
   .sit{border:1px solid #888;background:none!important;color:#000!important;padding:0 5px}
   .ata-cab{display:block;text-align:center;margin-bottom:10px;border-bottom:2px solid #000;padding-bottom:6px}
   .ata-cab b{display:block;font-size:13px}
-  .ata-cab span{font-size:10px}
+  .ata-cab span{font-size:10px;display:block}
   .cab{margin-bottom:6px}
-  .assin{display:grid;grid-template-columns:1fr 1fr;gap:28px 30px;margin-top:26px}
-  .assin div{border-top:1px solid #000;padding-top:3px;font-size:10px;text-align:center}
+  .assinaturas{grid-template-columns:1fr 1fr 1fr;gap:16px 26px}
+  .assinatura{border:0;border-radius:0;padding:0;break-inside:avoid}
+  .assinatura .tr{height:52px;border-bottom:1px solid #000}
+  .assinatura.falta .tr{border-bottom-style:solid}
+  .assinatura .nm{font-size:10px;text-align:center}
+  .assinatura .fn,.assinatura .rodape{font-size:9px;text-align:center;justify-content:center}
   .pend-aviso{display:none}
 }
 </style>
 </head>
 <body>
 <aside class="lateral oculto" id="topo">
-  <div class="marca"><b>Matriciamento<br>ACS e ACV</b></div>
+  <div class="marca"><b class="elo">Elo</b><span>Sistema de Matriciamento ACS e ACV</span></div>
   <nav id="nav"></nav>
   <div class="usuario"><span id="u-email"></span><span class="perfil" id="u-perfil"></span>
     <div class="bts"><button id="b-atualizar" title="Recarregar dados">Atualizar</button><button id="b-senha" title="Trocar a minha senha">Senha</button><button id="b-sair">Sair</button></div></div>
@@ -450,12 +469,12 @@ async function excluir(t, id, col='id'){
 const gravarOuAtualizar = (t, linha, conflito) => api('POST', `${t}?on_conflict=${conflito}`, linha, 'resolution=merge-duplicates,return=representation');
 
 /* ================= Dados ================= */
-const D = {ubs:[], reunioes:[], pontos:[], atual:[], enc:[], acesso:[], agentes:[], pact:[], agenda:[], encHist:[]};
+const D = {ubs:[], reunioes:[], pontos:[], atual:[], enc:[], acesso:[], agentes:[], pact:[], agenda:[], encHist:[], assin:[]};
 const IX = {histEnc:new Map(), agente:new Map(), ubs:new Map(), reun:new Map(), ponto:new Map(), atualPonto:new Map(), atualChave:new Map(), encPonto:new Map()};
 const F = {ubs:'', pSit:'abertos', pTipo:'', pBusca:'', eConc:false, eBusca:'', aUbs:'', aFun:'', aIn:false, gMes:'', gDia:'', gUbs:'', gTipos:{reuniao:true, acao:true, prazo:true, revisao:true}, kUbs:'', kSit:'ativas', kBusca:''};
 
 async function carregar(){
-  const [u,r,p,a,e,g,k,ag,eh] = await Promise.all([
+  const [u,r,p,a,e,g,k,ag,eh,as] = await Promise.all([
     todos('matric_ubs','select=*&order=sigla'),
     todos('matric_reunioes','select=*&order=data.desc'),
     todos('matric_pontos','select=*&order=codigo'),
@@ -464,9 +483,10 @@ async function carregar(){
     todos('matric_agentes','select=*&order=nome'),
     todos('matric_pactuacoes','select=*&order=data.desc'),
     todos('matric_agenda','select=*&order=data'),
-    todos('matric_enc_historico','select=*&order=criado_em')
+    todos('matric_enc_historico','select=*&order=criado_em'),
+    todos('matric_assinaturas','select=*&order=assinado_em')
   ]);
-  Object.assign(D, {ubs:u, reunioes:r, pontos:p, atual:a, enc:e, agentes:g, pact:k, agenda:ag, encHist:eh});
+  Object.assign(D, {ubs:u, reunioes:r, pontos:p, atual:a, enc:e, agentes:g, pact:k, agenda:ag, encHist:eh, assin:as});
   if(perfil && perfil.edita) D.acesso = await todos('matric_acesso','select=*&order=nome');
   indexar();
 }
@@ -552,8 +572,8 @@ function telaLogin(msg, modo='entrar'){
   const titulos = {entrar:'Entrar', criar:'Primeiro acesso', esqueci:'Recuperar senha'};
   $('#app').innerHTML = `
   <div class="login">
-    <h1>Atas de Matriciamento ACS e ACV</h1>
-    <p class="mudo" style="margin:4px 0 0">Atas, pendências e agenda das reuniões</p>
+    <h1 class="elo-login">Elo</h1><p style="margin:2px 0 0;font-weight:600">Sistema de Matriciamento ACS e ACV</p>
+    <p class="mudo" style="margin:2px 0 0">Atas, pendências e agenda das reuniões</p>
     <form id="f-login">
       <h3>${titulos[modo]}</h3>
       ${msg?`<div class="${/enviad|criada|confirm/i.test(msg)&&!/não/i.test(msg)?'info':'erro'}">${esc(msg)}</div>`:''}
@@ -1053,7 +1073,7 @@ function telaReuniao(id){
   const thAcao = ed ? '<th class="acao"></th>' : '';
 
   $('#app').innerHTML = `
-    <div class="ata-cab"><b>Ata da Reunião de Matriciamento ACS e ACV</b>
+    <div class="ata-cab"><b>Ata da Reunião de Matriciamento ACS e ACV</b><span>Elo – Sistema de Matriciamento</span>
       <span>Prefeitura Municipal de Paulínia · Departamento de Vigilância em Saúde</span></div>
     <div class="cab"><div>
       <a href="#/reunioes" class="lnk nao-imprime">← Reuniões</a>
@@ -1112,14 +1132,16 @@ function telaReuniao(id){
       </div>
       <div style="margin-top:12px"><span class="mudo" style="font-size:11px;text-transform:uppercase;letter-spacing:.3px">Observações gerais</span>
         <p style="margin:4px 0 0;white-space:pre-wrap">${esc(R.observacoes||'—')}</p></div>
-      <div class="assin">${(parts.length?parts:[{},{},{},{}]).map(p=>`<div>${esc(p.nome||'')}${p.funcao?' · '+esc(p.funcao):''}</div>`).join('')}</div>
       <p class="mudo" style="font-size:11px;margin:14px 0 0">Registrada por ${esc(R.criado_por||'—')} · última alteração ${esc(R.atualizado_por||'—')}</p>
-    </div></section>`;
+    </div></section>
+
+    ${secaoAssinaturas(R, ed)}`;
 
   $('#b-imp').onclick = () => window.print();
   document.querySelectorAll('[data-pubs]').forEach(a => a.onclick = () => { F.kUbs = a.dataset.pubs; F.kSit = 'ativas'; });
   ligarPact(ed);
   if(!ed) return;
+  ligarAssinaturas(R);
   $('#b-npact').onclick = () => formPact(null, R);
   $('#b-edr').onclick = () => editarReuniao(R);
   $('#b-exr').onclick = () => confirmar('Excluir reunião',
@@ -1152,6 +1174,79 @@ function telaReuniao(id){
     try{ await alterar('matric_encaminhamentos', e.id, {concluido:!e.concluido}); await recarregar(e.concluido?'Encaminhamento reaberto.':'Encaminhamento concluído.'); }
     catch(er){ aviso(er.message, true); b.disabled = false; }
   });
+}
+/* ---- assinaturas ---- */
+const chaveParticipante = p => p.agente_id ? 'a' + p.agente_id : 'n' + String(p.nome||'').trim().toLowerCase();
+function assinaturasDe(R){
+  const m = new Map();
+  for(const a of D.assin.filter(x => x.reuniao_id === R.id)) m.set(a.agente_id ? 'a' + a.agente_id : 'n' + a.nome.trim().toLowerCase(), a);
+  return m;
+}
+const svgAssinatura = d => `<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="${esc(d)}"/></svg>`;
+function secaoAssinaturas(R, ed){
+  const parts = (R.participantes||[]).filter(p => p.nome);
+  const ass = assinaturasDe(R), n = parts.filter(p => ass.has(chaveParticipante(p))).length;
+  if(!parts.length) return `<section class="bloco"><div class="tit"><h2>Assinaturas</h2></div><div class="vazio">Registre os participantes na identificação da reunião para colher as assinaturas.</div></section>`;
+  return `<section class="bloco"><div class="tit"><div><h2>Assinaturas</h2><p class="mudo">${n} de ${parts.length} assinaram</p></div>
+      ${ed && n < parts.length ? '<button class="btn prim nao-imprime" id="b-colher">Colher assinaturas</button>' : ''}</div>
+    <div class="corpo"><div class="assinaturas">${parts.map((p,i) => { const a = ass.get(chaveParticipante(p)); return `
+      <div class="assinatura ${a?'':'falta'}">
+        <div class="tr">${a ? svgAssinatura(a.tracado) : ''}</div>
+        <div class="nm">${esc(p.nome)}</div><div class="fn">${esc([p.funcao, p.area].filter(Boolean).join(' · '))}</div>
+        <div class="rodape">${a ? `<span>${new Date(a.assinado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>${ed?`<button class="lnk nao-imprime" data-refazer="${a.id}" style="font-size:11px">Refazer</button>`:''}`
+          : (ed ? `<button class="btn mini nao-imprime" data-assinar="${i}">Assinar</button>` : '<span>não assinou</span>')}</div>
+      </div>`; }).join('')}</div></div></section>`;
+}
+function ligarAssinaturas(R){
+  const parts = (R.participantes||[]).filter(p => p.nome);
+  document.querySelectorAll('[data-assinar]').forEach(b => b.onclick = () => padAssinatura(R, parts[Number(b.dataset.assinar)], false));
+  const bc = $('#b-colher');
+  if(bc) bc.onclick = () => { const ass = assinaturasDe(R), p = parts.find(x => !ass.has(chaveParticipante(x))); if(p) padAssinatura(R, p, true); };
+  document.querySelectorAll('[data-refazer]').forEach(b => b.onclick = () => {
+    const a = D.assin.find(x => x.id === b.dataset.refazer);
+    confirmar('Refazer assinatura', `Apagar a assinatura de <b>${esc(a.nome)}</b> para que assine de novo?`, async () => {
+      await excluir('matric_assinaturas', a.id); await recarregar('Assinatura apagada. Toque em "Assinar" para assinar de novo.');
+    }, 'Apagar assinatura');
+  });
+}
+function padAssinatura(R, p, emSequencia){
+  const form = modal('Assinatura', `
+    <div><div style="font-family:var(--display);font-size:20px;font-weight:620">${esc(p.nome)}</div>
+      <div class="mudo" style="font-size:13px">${esc([p.funcao, p.area].filter(Boolean).join(' · '))} · reunião de ${fmt(R.data)} · ${esc(ubsNome(R.ubs_id))}</div></div>
+    <div class="pad-assin"><canvas></canvas><div class="linha"></div><div class="dica">Assine acima da linha com o dedo ou a caneta</div></div>
+    <div class="acoes"><button type="button" class="btn" id="b-limpar">Limpar</button>
+      <span class="mudo" style="font-size:12px;margin-left:auto">Ao confirmar, declaro presença nesta reunião e ciência do conteúdo da ata.</span></div>`,
+    async () => {
+      if(!tracos.length || tracos.reduce((s,t)=>s+t.length,0) < 8) throw new Error('Faça a assinatura no quadro antes de confirmar.');
+      // ajusta à proporção 400x150 mantendo o desenho inteiro
+      const xs = tracos.flat().map(q=>q[0]), ys = tracos.flat().map(q=>q[1]);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const esc_ = Math.min(380 / Math.max(maxX-minX, 1), 130 / Math.max(maxY-minY, 1));
+      const ox = (400 - (maxX-minX)*esc_)/2, oy = 140 - (maxY-minY)*esc_;
+      const d = tracos.map(t => t.map((q,i) => `${i?'L':'M'}${((q[0]-minX)*esc_+ox).toFixed(1)} ${((q[1]-minY)*esc_+oy).toFixed(1)}`).join('') + (t.length===1?'l0.1 0':'')).join('');
+      await inserir('matric_assinaturas', {reuniao_id:R.id, agente_id:p.agente_id||null, nome:p.nome, funcao:p.funcao||null, tracado:d});
+      await recarregar(`Assinatura de ${p.nome} registrada.`);
+      if(emSequencia){
+        const R2 = IX.reun.get(R.id), ass = assinaturasDe(R2);
+        const prox = (R2.participantes||[]).filter(x => x.nome).find(x => !ass.has(chaveParticipante(x)));
+        if(prox) setTimeout(() => padAssinatura(R2, prox, true), 60);
+      }
+    }, {rotulo:'Confirmar assinatura', largura:720});
+  const cv = form.querySelector('canvas'), ctx = cv.getContext('2d');
+  let tracos = [], atual = null;
+  const ajustar = () => { const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#13201e'; redesenhar(); };
+  const redesenhar = () => { ctx.clearRect(0,0,cv.width,cv.height);
+    for(const t of tracos){ ctx.beginPath(); t.forEach((q,i)=> i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); if(t.length===1) ctx.lineTo(t[0][0]+.1,t[0][1]); ctx.stroke(); } };
+  const pos = ev => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  cv.addEventListener('pointerdown', ev => { ev.preventDefault(); cv.setPointerCapture(ev.pointerId); atual = [pos(ev)]; tracos.push(atual); redesenhar(); });
+  cv.addEventListener('pointermove', ev => { if(!atual) return; ev.preventDefault();
+    const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev]; for(const e of evs) atual.push(pos(e)); redesenhar(); });
+  const fim = () => { atual = null; };
+  cv.addEventListener('pointerup', fim); cv.addEventListener('pointercancel', fim); cv.addEventListener('pointerleave', fim);
+  form.querySelector('#b-limpar').onclick = () => { tracos = []; redesenhar(); };
+  requestAnimationFrame(ajustar);
 }
 function formAtualizacao(R, p){
   const a = atualDe(p.id, R.id), encs = encAnteriores(p, R.data);
@@ -1611,7 +1706,7 @@ function telaPactuacoes(){
   $('#app').innerHTML = `
     <div class="cab"><div><h1>Pactuações</h1><p class="mudo">Combinados firmados entre ACS e ACV, por UBS ou para todas as UBS.</p></div>
       <div class="acoes"><button class="btn" id="b-imp">Imprimir</button>${perfil.edita?'<button class="btn prim" id="b-npact">+ Pactuação</button>':''}</div></div>
-    <div class="ata-cab"><b>Pactuações do Matriciamento ACS e ACV</b><span>Prefeitura Municipal de Paulínia · Departamento de Vigilância em Saúde · ${fmt(hoje())}</span></div>
+    <div class="ata-cab"><b>Pactuações do Matriciamento ACS e ACV</b><span>Elo – Sistema de Matriciamento · Prefeitura Municipal de Paulínia · Departamento de Vigilância em Saúde · ${fmt(hoje())}</span></div>
     <div class="filtros nao-imprime">
       <label>UBS<select id="fk-ubs">${opts([{v:'0',t:'Só as de todas as UBS'}].concat(D.ubs.map(u=>({v:u.id,t:`${u.sigla} — ${u.nome}`}))), F.kUbs, 'Todas')}</select></label>
       <label>Situação<select id="fk-sit">${opts(sitOpts, F.kSit)}</select></label>
